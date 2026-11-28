@@ -909,39 +909,6 @@ tbody tr.click:active{transform:scale(.995)}
 :root .btn.rapido{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#FFCC00!important;color:#000!important;border-color:#E0A800!important;text-shadow:none!important}
 :root .btn.crear{background:#0F7A55!important;color:#fff!important;border-color:#0B5E41!important;text-shadow:none!important}
 :root .btn.rapido:hover,:root .btn.crear:hover{filter:brightness(1.08)}
-/* Pulido de interfaz (guía impeccable + Emil Kowalski): solo temas sin efectos especiales */
-:root:is(:not([data-fx]),[data-fx=""]) .btn{border-radius:10px;box-shadow:0 1px 2px rgba(30,25,80,.06)}
-:root:is(:not([data-fx]),[data-fx=""]) .btn.pri{box-shadow:0 1px 2px rgba(30,25,80,.18),0 6px 14px -8px var(--accent)}
-:root:is(:not([data-fx]),[data-fx=""]) .btn.bad{box-shadow:none}
-:root:is(:not([data-fx]),[data-fx=""]) .btn:not(.pri,.rapido,.crear,:disabled):hover{background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
-:root:is(:not([data-fx]),[data-fx=""]) .btn:not(:disabled):hover,:root:is(:not([data-fx]),[data-fx=""]) .tile-s:hover,:root:is(:not([data-fx]),[data-fx=""]) .pc2:hover,:root:is(:not([data-fx]),[data-fx=""]) .bkcard:hover,:root:is(:not([data-fx]),[data-fx=""]) .btn.pri:hover{transform:none}
-:root:is(:not([data-fx]),[data-fx=""]) .bkcard:hover{box-shadow:var(--shadow)}
-:root:is(:not([data-fx]),[data-fx=""]) .bkcard:hover .bklg{transform:none}
-:root:is(:not([data-fx]),[data-fx=""]) .btn{transition:background-color .15s,border-color .15s,box-shadow .15s,transform .16s cubic-bezier(.23,1,.32,1)}
-:root:is(:not([data-fx]),[data-fx=""]) .btn:not(:disabled):active{transform:scale(.97);box-shadow:none}
-:root:is(:not([data-fx]),[data-fx=""]) :is(input,select,textarea):not([type=checkbox]){border-radius:10px}
-:root:is(:not([data-fx]),[data-fx=""]) :is(.panel,.tile-s,.bkcard){border-radius:14px}
-:root:is(:not([data-fx]),[data-fx=""]) .tile-s>span,:root:is(:not([data-fx]),[data-fx=""]) .pc-row span.l,:root:is(:not([data-fx]),[data-fx=""]) label.f>span{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600}
-:root:is(:not([data-fx]),[data-fx=""]) .tile-s b{letter-spacing:-.01em}
-:root:is(:not([data-fx]),[data-fx=""]) p,:root:is(:not([data-fx]),[data-fx=""]) .muted.small{text-wrap:pretty}
-:root{accent-color:var(--accent);caret-color:var(--accent);scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
-::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
-:root :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:inherit}
-@media (prefers-reduced-motion:reduce){.btn{transition:none!important}}
-/* Cambio visible: menú de color, encabezados de tabla y Cobrar destacado */
-:root:is(:not([data-fx]),[data-fx=""]){--shell:color-mix(in srgb,var(--accent) 38%,#12102b)}
-:root[data-theme=dark]:is(:not([data-fx]),[data-fx=""]){--shell:#0a0918}
-:root:is(:not([data-fx]),[data-fx=""]) body.pc nav{background:var(--shell);border-color:transparent}
-:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a,:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a svg{color:#d9d8f5}
-:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a.wa svg{color:#25D366}
-:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a:hover{background:rgba(255,255,255,.12);color:#fff}
-:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a.on{background:#fff;color:#17152f}
-:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a.on span,:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a.on svg{color:#17152f}
-:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a.on::before{background:#FFCC00}
-:root:is(:not([data-fx]),[data-fx=""]) body th{background:var(--shell);color:#fff;text-transform:none;letter-spacing:0;font-size:13px}
-:root:is(:not([data-fx]),[data-fx=""]) body .top{border-bottom:3px solid var(--accent)}
-:root:is(:not([data-fx]),[data-fx=""]) body .pc-tot .btn.pri{background:#0F7A55;border-color:#0F7A55;color:#fff;box-shadow:0 8px 18px -8px #0F7A55}
-:root:is(:not([data-fx]),[data-fx=""]) body .pc-tot .big{color:var(--fg)}
 </style>
 <style id="pack5">
 /* ===== PACK v5 · ventanas bonitas y animaciones ===== */
@@ -1479,6 +1446,33 @@ body.m .tn-stars,body.m .tn-row.first .tn-stars{font-size:9.5px;top:-9px}
 .dlg:has(.paygrid)>.ft .btn.pri{flex:0 1 320px;font-size:16px;min-height:48px}
 @media(max-width:700px){.paygrid{grid-template-columns:minmax(0,1fr)}.payside .due{font-size:40px}}
 @media(max-width:480px){.dlg .paymodes{gap:4px}.dlg .paymodes .btn{font-size:10px;white-space:normal;overflow-wrap:anywhere}.paygrid .paycol{padding-inline:12px}#payrows.mix .payrow{grid-template-columns:88px minmax(0,1fr) auto}}
+/* Acabado visual: mismo orden y tamaños */
+:root:is(:not([data-fx]),[data-fx=""]) body{background:radial-gradient(1200px 500px at 80% -10%,color-mix(in srgb,var(--accent) 12%,transparent),transparent),var(--bg)}
+:root:is(:not([data-fx]),[data-fx=""]) body :is(.panel,.pc-row,.cartw,.tblw,.tile-s,.bkcard){border-radius:16px;border-color:color-mix(in srgb,var(--line) 65%,transparent);box-shadow:0 1px 2px rgba(30,25,80,.05),0 10px 28px -18px rgba(30,25,80,.28)}
+:root:is(:not([data-fx]),[data-fx=""]) body .pc-row{background:var(--surface)}
+:root:is(:not([data-fx]),[data-fx=""]) body .btn{border-radius:11px;border-color:var(--line);box-shadow:0 1px 2px rgba(30,25,80,.07);transition:background-color .15s,border-color .15s,box-shadow .15s,transform .16s cubic-bezier(.23,1,.32,1)}
+:root:is(:not([data-fx]),[data-fx=""]) body .btn:not(.pri,.rapido,.crear,.bad,:disabled):hover{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--line));color:var(--accent);transform:none}
+:root:is(:not([data-fx]),[data-fx=""]) body .btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 88%,#fff),var(--accent));border-color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 18px -10px var(--accent)}
+:root:is(:not([data-fx]),[data-fx=""]) body .btn:not(:disabled):active{transform:scale(.97)}
+:root:is(:not([data-fx]),[data-fx=""]) body .btn.bad:hover{background:var(--bad-bg)}
+:root:is(:not([data-fx]),[data-fx=""]) body .pc-btns .btn:not(.bad){background:color-mix(in srgb,var(--accent) 7%,var(--surface));border-color:transparent;box-shadow:none}
+:root:is(:not([data-fx]),[data-fx=""]) body .pc-btns .btn:not(.bad):hover{background:var(--accent-soft)}
+:root:is(:not([data-fx]),[data-fx=""]) body .pc-tot .pri{letter-spacing:.02em;border-radius:14px}
+:root:is(:not([data-fx]),[data-fx=""]) body :is(input,select,textarea):not([type=checkbox]){border-radius:11px;background-color:color-mix(in srgb,var(--surface2) 45%,var(--surface))}
+:root:is(:not([data-fx]),[data-fx=""]) body :is(input,select,textarea):not([type=checkbox]):focus{background-color:var(--surface);border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+:root:is(:not([data-fx]),[data-fx=""]) body .sbar input.big{background-color:var(--surface);border-width:1.5px;box-shadow:0 10px 24px -18px var(--accent)}
+:root:is(:not([data-fx]),[data-fx=""]) body .seg{background:var(--surface2);border-color:transparent;padding:3px;gap:2px}
+:root:is(:not([data-fx]),[data-fx=""]) body .seg button{border-radius:99px}
+:root:is(:not([data-fx]),[data-fx=""]) body .seg button.on{box-shadow:0 4px 10px -5px var(--accent)}
+:root:is(:not([data-fx]),[data-fx=""]) body th{text-transform:none;letter-spacing:0;font-size:13px}
+:root:is(:not([data-fx]),[data-fx=""]) body .pc-row span.l{text-transform:none;letter-spacing:0;font-size:11px}
+:root:is(:not([data-fx]),[data-fx=""]) body tbody tr:hover td{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+:root:is(:not([data-fx]),[data-fx=""]) body .top{border:0;box-shadow:0 8px 24px -20px rgba(30,25,80,.5)}
+:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a{border-radius:14px}
+:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a.on{background:var(--accent);color:var(--accent-fg);box-shadow:0 8px 16px -8px var(--accent)}
+:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a.on :is(span,svg){color:var(--accent-fg)}
+::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+@media (prefers-reduced-motion:reduce){.btn{transition:none!important}}
 </style>
 
 
