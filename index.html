@@ -928,6 +928,20 @@ tbody tr.click:active{transform:scale(.995)}
 ::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
 :root :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:inherit}
 @media (prefers-reduced-motion:reduce){.btn{transition:none!important}}
+/* Cambio visible: menú de color, encabezados de tabla y Cobrar destacado */
+:root:is(:not([data-fx]),[data-fx=""]){--shell:color-mix(in srgb,var(--accent) 38%,#12102b)}
+:root[data-theme=dark]:is(:not([data-fx]),[data-fx=""]){--shell:#0a0918}
+:root:is(:not([data-fx]),[data-fx=""]) body.pc nav{background:var(--shell);border-color:transparent}
+:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a,:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a svg{color:#d9d8f5}
+:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a.wa svg{color:#25D366}
+:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a.on{background:#fff;color:#17152f}
+:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a.on span,:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a.on svg{color:#17152f}
+:root:is(:not([data-fx]),[data-fx=""]) body.pc nav a.on::before{background:#FFCC00}
+:root:is(:not([data-fx]),[data-fx=""]) body th{background:var(--shell);color:#fff;text-transform:none;letter-spacing:0;font-size:13px}
+:root:is(:not([data-fx]),[data-fx=""]) body .top{border-bottom:3px solid var(--accent)}
+:root:is(:not([data-fx]),[data-fx=""]) body .pc-tot .btn.pri{background:#0F7A55;border-color:#0F7A55;color:#fff;box-shadow:0 8px 18px -8px #0F7A55}
+:root:is(:not([data-fx]),[data-fx=""]) body .pc-tot .big{color:var(--fg)}
 </style>
 <style id="pack5">
 /* ===== PACK v5 · ventanas bonitas y animaciones ===== */
