@@ -1414,21 +1414,31 @@ body.m .tntop ol{gap:9px;padding-top:9px}
 body.m .tn-stars,body.m .tn-row.first .tn-stars{font-size:9.5px;top:-9px}
 </style>
 <style id="paywide">
-.dlg.wide:has(.paygrid){max-width:900px;gap:12px}
-.paytop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.paytop .due{font-size:42px;line-height:1.05}
-.dlg .paymodes{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.dlg .paymodes .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:68px;padding:8px 4px;border-width:2px;border-radius:14px;white-space:nowrap;font-weight:700}
-.dlg .paymodes .pmi{font-size:24px;line-height:1.1}
+.dlg.wide:has(.paygrid){max-width:880px;gap:0}
+.paygrid{display:grid;grid-template-columns:300px minmax(0,1fr);margin:-2px -20px -6px;border-bottom:1px solid var(--line)}
+.payside{display:flex;flex-direction:column;gap:14px;padding:16px 18px;background:var(--accent-soft);min-width:0}
+.payside .due{font-size:52px;line-height:1.05;letter-spacing:-.02em}
+.payside>:last-child{margin-top:auto}
+.payside .seg{display:flex}.payside .seg button{flex:1;padding-inline:6px}
+.payside .pacct{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;background:var(--surface);color:var(--fg)}
+.payside .pacct .pat{display:contents}
+.payside .pacct .pat>:first-child{align-self:center}
+.payside .pacct .pan{grid-column:1/-1;margin:0;font-size:26px}
+.payside .pacct .pat>:last-child:not(:first-child){grid-column:1/-1}
+.payside .pacct .btn{grid-column:1/-1;min-height:40px}
+.paycol{display:grid;gap:10px;min-width:0;align-content:start;padding:14px 18px}
+.dlg .paymodes{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.dlg .paymodes .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:62px;padding:6px 2px;font-size:12px;font-weight:700;border-radius:12px;white-space:nowrap}
+.dlg .paymodes .pmi{font-size:22px;line-height:1.1}
 .dlg .paymodes .btn.on{box-shadow:0 10px 20px -10px var(--accent)}
-.paygrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-.paycol{display:grid;gap:10px;min-width:0;align-content:start}
-.paygrid .bigin{font-size:34px;min-height:66px}
-#payquick .btn{flex:1 1 28%;min-height:44px;font-weight:700}
+.paycol .bigin{font-size:32px;min-height:58px}
+#payquick{display:grid;grid-template-columns:repeat(3,1fr)}#payquick .btn{min-height:40px;font-weight:700}
 #payrows.mix .payrow{grid-template-columns:105px minmax(0,1fr) auto}
 #payrows.mix .payrow label{grid-column:auto}
-@media(max-width:720px){.paygrid{grid-template-columns:minmax(0,1fr);gap:10px}}
-@media(max-width:480px){.dlg .paymodes{gap:4px}.dlg .paymodes .btn{font-size:10.5px;padding-inline:1px;white-space:normal;overflow-wrap:anywhere}#payrows.mix .payrow{grid-template-columns:88px minmax(0,1fr) auto}}
+#payrows.mix{gap:6px!important}#payrows.mix input{min-height:38px}#payrows.mix~#paymixhint{display:none!important}
+.dlg:has(.paygrid)>.ft .btn.pri{flex:0 1 320px;font-size:16px;min-height:48px}
+@media(max-width:700px){.paygrid{grid-template-columns:minmax(0,1fr)}.payside .due{font-size:40px}}
+@media(max-width:480px){.dlg .paymodes{gap:4px}.dlg .paymodes .btn{font-size:10px;white-space:normal;overflow-wrap:anywhere}.paygrid .paycol{padding-inline:12px}#payrows.mix .payrow{grid-template-columns:88px minmax(0,1fr) auto}}
 </style>
 
 
@@ -2030,16 +2040,17 @@ function openPay(){
   const bills=[...new Set([T.total,Math.ceil(T.total),5,10,20,50,100,Math.ceil(T.total/50)*50].filter(x=>x>=T.total))].sort((a,b)=>a-b).slice(0,6);
   const MODES=[['efectivo','💵 Efectivo'],['transferencia','🏦 Transferencia'],['qr','📱 Deuna / QR'],['tarjeta','💳 Tarjeta'],['mix','🔀 Combinado']];
   const rows=['efectivo','transferencia','qr','tarjeta'].map(k=>`<div class="payrow" id="prow_${k}"><label for="pay_${k}" style="font-weight:600">${PAY[k].n}</label><input id="pay_${k}" type="text" placeholder="0.00" inputmode="decimal" data-inp="payInfo"><button class="btn sm" data-act="payRest" data-k="${k}">Resto</button></div>`).join('');
-  modal(`${dlgHead('Cobrar')}<div class="paytop"><div><div class="muted small">Total a pagar · ${esc(c.id==='cf'?'Consumidor final':c.name)}</div><div class="due money">${money(T.total)}</div></div>
+  modal(`${dlgHead('Cobrar')}<div class="paygrid"><aside class="payside"><div><div class="muted small">Total a pagar · ${esc(c.id==='cf'?'Consumidor final':c.name)}</div><div class="due money">${money(T.total)}</div></div>
+  <div id="payacct" hidden></div>
+  ${ordSeg()}</aside>
+  <div class="paycol">
   ${(()=>{const q=L.filter(l=>{const p=prod(l.pid);return p.track&&l.qty>stkAv(p)});return q.length?`<div class="banner warn" style="margin:0"><span>⚠ Sin stock suficiente: ${q.map(l=>esc(l.name)).join(', ')}. Se venderá igual y el stock quedará en negativo.</span></div>`:''})()}
-  ${ordSeg()}</div>
   <div><div class="muted small" style="margin-bottom:6px">Forma de pago</div><div class="paymodes">${MODES.map(([m,n])=>{const i=n.indexOf(' ');return `<button type="button" class="btn" data-act="payMode" data-m="${m}"><span class="pmi" aria-hidden="true">${n.slice(0,i)}</span><span>${n.slice(i+1)}</span></button>`}).join('')}</div></div>
-  <div class="paygrid"><div class="paycol">
   <div id="payrows" style="display:grid;gap:8px">${rows}</div>
   <div class="quick" id="payquick">${bills.map(x=>`<button class="btn" data-act="cashQuick" data-v="${x}">${x===T.total?'Exacto':money(x)}</button>`).join('')}</div>
   <div class="muted small" id="paymixhint" style="display:none">Ej.: total $20 → Efectivo $15 y pulse "Resto" en Transferencia para completar $5.</div>
-  </div><div class="paycol">${bkSel('pay_bk','','Banco que recibe (transferencia, QR o tarjeta)','data-chg="payAcct"')}<div id="payacct" hidden></div>
-  <div class="change" id="payInfo"></div></div></div>
+  <div class="change" id="payInfo"></div>
+  ${bkSel('pay_bk','','Banco que recibe (transferencia, QR o tarjeta)','data-chg="payAcct"')}</div></div>
   <div class="ft"><button class="btn" data-act="closeModal">Cancelar</button><button class="btn pri" data-act="confirmPay">Confirmar venta</button></div>`,true);
   setPayMode('efectivo');
   payInfo();
