@@ -87,6 +87,7 @@ td.wrapc{white-space:normal;min-width:180px}
 .bkcard.off{opacity:.6}
 .bkh{display:flex;gap:12px;align-items:flex-start}.bkt{flex:1;min-width:0}.bkt b{overflow-wrap:anywhere}
 .bkb{text-align:right}.bkb b{display:block;font-family:var(--font-head);font-size:24px}
+.bkdata{display:grid;gap:4px}.bknum{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}.bknum b{font-size:22px;font-weight:800;letter-spacing:.04em;overflow-wrap:anywhere}
 .bkact{display:flex;gap:6px;flex-wrap:wrap}
 .bkmini{display:inline-flex;align-items:center;gap:5px;margin-right:12px;font-size:12px}
 .bkpick{display:flex;gap:8px;flex-wrap:wrap}.bkpick .btn{display:flex;align-items:center;gap:8px}
@@ -749,6 +750,12 @@ body.pc .pc .pc-row{padding:6px 12px;gap:12px;grid-template-columns:200px auto 1
 body.pc .pc .pc-row b{white-space:nowrap}
 body.pc .pc .pc-row .btn,body.pc .pc .pc-row select,body.pc .pc .pc-row input{min-height:34px}
 body.pc .pc .pc-row span.l{margin-bottom:0;font-size:10px}
+/* Atiende e Ítem rápido: misma altura y alineados por abajo */
+:root body .pc-row>div:nth-child(-n+2){align-self:end;display:flex;flex-direction:column;align-items:flex-start}
+:root body .pc-row>div:first-child{align-items:stretch}
+:root body .pc-row>div:first-child>.f{margin:0}
+:root body :is(.pc-row,.mv .panel) :is([data-act=attPick],[data-act=sellerPick],[data-act=freeItem]){box-sizing:border-box;height:42px!important;min-height:42px!important;margin:0!important;padding-block:0!important}
+:root body .mv .panel>.f{margin:0}
 body.pc .pc .sbar{margin:0!important}
 /* sugerencias: lista flotante, no empuja el resto */
 body.pc .pc #sugg{position:relative;height:0;margin-top:-8px;z-index:30}
@@ -902,6 +909,25 @@ tbody tr.click:active{transform:scale(.995)}
 :root .btn.rapido{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#FFCC00!important;color:#000!important;border-color:#E0A800!important;text-shadow:none!important}
 :root .btn.crear{background:#0F7A55!important;color:#fff!important;border-color:#0B5E41!important;text-shadow:none!important}
 :root .btn.rapido:hover,:root .btn.crear:hover{filter:brightness(1.08)}
+/* Pulido de interfaz (guía impeccable + Emil Kowalski): solo temas sin efectos especiales */
+:root:is(:not([data-fx]),[data-fx=""]) .btn{border-radius:10px;box-shadow:0 1px 2px rgba(30,25,80,.06)}
+:root:is(:not([data-fx]),[data-fx=""]) .btn.pri{box-shadow:0 1px 2px rgba(30,25,80,.18),0 6px 14px -8px var(--accent)}
+:root:is(:not([data-fx]),[data-fx=""]) .btn.bad{box-shadow:none}
+:root:is(:not([data-fx]),[data-fx=""]) .btn:not(.pri,.rapido,.crear,:disabled):hover{background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+:root:is(:not([data-fx]),[data-fx=""]) .btn:not(:disabled):hover,:root:is(:not([data-fx]),[data-fx=""]) .tile-s:hover,:root:is(:not([data-fx]),[data-fx=""]) .pc2:hover,:root:is(:not([data-fx]),[data-fx=""]) .bkcard:hover,:root:is(:not([data-fx]),[data-fx=""]) .btn.pri:hover{transform:none}
+:root:is(:not([data-fx]),[data-fx=""]) .bkcard:hover{box-shadow:var(--shadow)}
+:root:is(:not([data-fx]),[data-fx=""]) .bkcard:hover .bklg{transform:none}
+:root:is(:not([data-fx]),[data-fx=""]) .btn{transition:background-color .15s,border-color .15s,box-shadow .15s,transform .16s cubic-bezier(.23,1,.32,1)}
+:root:is(:not([data-fx]),[data-fx=""]) .btn:not(:disabled):active{transform:scale(.97);box-shadow:none}
+:root:is(:not([data-fx]),[data-fx=""]) :is(input,select,textarea):not([type=checkbox]){border-radius:10px}
+:root:is(:not([data-fx]),[data-fx=""]) :is(.panel,.tile-s,.bkcard){border-radius:14px}
+:root:is(:not([data-fx]),[data-fx=""]) .tile-s>span,:root:is(:not([data-fx]),[data-fx=""]) .pc-row span.l,:root:is(:not([data-fx]),[data-fx=""]) label.f>span{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600}
+:root:is(:not([data-fx]),[data-fx=""]) .tile-s b{letter-spacing:-.01em}
+:root:is(:not([data-fx]),[data-fx=""]) p,:root:is(:not([data-fx]),[data-fx=""]) .muted.small{text-wrap:pretty}
+:root{accent-color:var(--accent);caret-color:var(--accent);scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+:root :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:inherit}
+@media (prefers-reduced-motion:reduce){.btn{transition:none!important}}
 </style>
 <style id="pack5">
 /* ===== PACK v5 · ventanas bonitas y animaciones ===== */
@@ -2082,7 +2108,7 @@ function payAcct(){
   if(!tr||!b){box.hidden=true;box.innerHTML='';return}
   box.hidden=false;
   box.innerHTML=b.num
-    ?`<div class="pacct">${bkLogo(b,44)}<div class="pat"><div class="muted small">Cuenta para transferir · ${esc(b.name)}</div><div class="pan">${esc(b.num)}</div><div class="muted small">${esc(b.type||'Cuenta')}${b.holder?' · '+esc(b.holder):''}</div></div><button type="button" class="btn sm" data-act="bkCopy" data-id="${b.id}" aria-label="Copiar número de cuenta">Copiar</button></div>`
+    ?`<div class="pacct">${bkLogo(b,44)}<div class="pat"><div class="muted small">Cuenta para transferir · <b style="color:var(--fg)">${esc(b.name)}</b></div><div class="pan">${esc(b.num)}</div><div class="small"><b>${esc(b.type||'Cuenta')}${b.holder?' · '+esc(b.holder):''}</b></div></div><button type="button" class="btn sm" data-act="bkCopy" data-id="${b.id}" aria-label="Copiar número de cuenta">Copiar</button></div>`
     :`<div class="pacct"><div class="pat"><div class="muted small">${esc(b.name)}: esta cuenta aún no tiene número. Agréguelo en Banco para verlo aquí.</div></div></div>`}
 function payVals(){const o={};for(const k in PAY)o[k]=r2(num(($('#pay_'+k)||{}).value));return o}
 function payInfo(){
@@ -3910,9 +3936,11 @@ function vBanco(){
   const btn=(a,t,x,c)=>`<button class="btn sm ${c||''}" data-act="${a}" ${x}>${t}</button>`;
   const card=b=>{const q=per[b.id],bal=bkBal(b.id),d=bkDef()===b.id&&act.length>1;
     return `<div class="bkcard ${b.off?'off':''}"><div class="bkh">${bkLogo(b,52)}<div class="bkt"><b>${esc(b.name)}</b>${d?' <span class="pill ok">Principal</span>':''}${b.off?' <span class="pill">Oculto</span>':''}
-      <div class="muted small">${esc(b.type||'Cuenta')} · <span style="font-size:19px;font-weight:800;color:var(--fg);letter-spacing:.04em">${esc(bkNum(b))}</span>${own&&b.num?` <button class="btn sm" data-act="bkCopy" data-id="${b.id}" title="Copiar número de cuenta" aria-label="Copiar número de cuenta">Copiar</button>`:''}</div>
-      ${b.holder?`<div class="muted small">Titular: ${esc(b.holder)}</div>`:''}${b.note?`<div class="muted small">${esc(b.note)}</div>`:''}</div>
+      </div>
       <div class="bkb"><span class="muted small">Debería tener</span><b class="money" style="color:var(${bal<0?'--bad':'--fg'})">${money(bal)}</b></div></div>
+      <div class="bkdata"><div class="small"><b>${esc(b.type||'Cuenta')}</b></div>
+      <div class="bknum"><b>${esc(bkNum(b))}</b>${own&&b.num?`<button class="btn sm" data-act="bkCopy" data-id="${b.id}" title="Copiar número de cuenta" aria-label="Copiar número de cuenta">Copiar</button>`:''}</div>
+      ${b.holder?`<div class="small"><span class="muted">Titular:</span> <b>${esc(b.holder)}</b></div>`:''}${b.note?`<div class="muted small">${esc(b.note)}</div>`:''}</div>
       <div class="muted small">Entró ${money(q.in)} · Salió ${money(q.out)} (${per_})</div>
       <div class="bkact">${b.off?(own?btn('bkEdit','Editar','data-id="'+b.id+'"'):''):btn('lgMove','Depósito','data-acc="banco" data-t="ingreso" data-bk="'+b.id+'"')+btn('lgExp','Gasto','data-p="banco" data-bk="'+b.id+'"')+btn('lgTr','Pasar a Caja','data-from="banco" data-to="caja" data-bk="'+b.id+'"')+(act.length>1?btn('bkMove','Mover a otro banco','data-id="'+b.id+'"'):'')+btn('bkVerify','Verificar saldo','data-id="'+b.id+'"')+btn('bkHist','Movimientos','data-id="'+b.id+'"')+(own?btn('bkEdit','Editar','data-id="'+b.id+'"'):'')}</div></div>`};
   const H=S.ledger.map((e,i)=>({e,i})).filter(x=>x.e.acc==='banco'&&x.e.ts>=f).sort((a,b)=>b.e.ts-a.e.ts||b.i-a.i).slice(0,60).map(x=>x.e);
