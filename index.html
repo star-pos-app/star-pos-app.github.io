@@ -1895,7 +1895,8 @@ function notifs(){
   if(por.length)L.push({l:'y',t:por.length+' crédito(s) vencen en 3 días',s:money(por.reduce((a,v)=>a+v.balance,0)),h:'#creditos'});
   const low=S.products.filter(p=>p.track&&p.active&&p.id!=='p_libre'&&p.stock<=Math.max(0,p.min||0));
   if(low.length)L.push({l:'y',t:low.length+' producto(s) con stock bajo o agotado',s:'Revise Inventario',h:'#inventario'});
-  if(S.sales.length&&Date.now()-(S.cfg.lastBackup||0)>7*864e5)L.push({l:'y',t:'Hace más de 7 días sin respaldo',s:'Toque para descargarlo',a:'backup'});
+  if(S.sales.length&&Date.now()-(S.cfg.lastBackup||0)>3*864e5)L.push({l:'y',t:'Hace más de 3 días sin respaldo',s:'Toque para descargarlo',a:'backup'});
+  if(lsPct()>=80)L.push({l:'r',t:'Almacenamiento casi lleno ('+lsPct()+'%)',s:'Descargue una copia de seguridad ahora',a:'backup'});
   const ped=S.sales.filter(v=>v.status==='ok'&&v.order&&!v.order.done);
   if(ped.length)L.push({l:'y',t:ped.length+' pedido(s) por entregar',s:'Toque para ver Pedidos',h:'#pedidos'});
   const hoy=S.sales.filter(v=>v.status==='ok'&&dkey(v.ts)===today());
@@ -4370,21 +4371,32 @@ const bkStamp=()=>today()+'-'+new Date().toTimeString().slice(0,5).replace(':','
 function bkStats(o){const cl=(o.customers||[]).filter(c=>c&&c.id!=='cf'),cr=(o.sales||[]).filter(s=>s&&s.status==='ok'&&s.credit&&(+s.balance||0)>0);
   return {prod:(o.products||[]).length,cli:cl.length,ven:(o.sales||[]).length,cred:cr.length,deuda:r2(cr.reduce((a,s)=>a+(+s.balance||0),0)),usr:(o.sellers||[]).length}}
 const bkHasData=()=>S.products.length>0||S.sales.length>0||S.customers.length>1;
+/* --- respaldo v2: conteos completos, firma de integridad y datos que viven fuera del estado principal --- */
+function bkExtra(){const x={};['star_pos_proformas','star_pos_nt_dis'].forEach(k=>{try{const v=localStorage.getItem(k);if(v)x[k]=v}catch(e){}});return x}
+function bkSum(o){const c=Object.assign({},o);['_app','_ts','_sum','_ls','_n'].forEach(k=>delete c[k]);const s=JSON.stringify(c);let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)+'-'+s.length}
+function bkCnt(o){const L=a=>Array.isArray(a)?a.length:0,cr=(o.sales||[]).filter(s=>s&&s.status==='ok'&&s.credit&&(+s.balance||0)>0);return {prod:L(o.products),cli:L(o.customers),ven:L(o.sales),cred:cr.length,mov:L(o.moves),gas:L(o.expenses),cie:L(o.cajaHist),prov:L(o.suppliers),lib:o.ledgerV?L(o.ledger):-1}}
+function bkSame(a,b){return Object.keys(a).every(k=>(k==='lib'&&a.lib<0)||a[k]===b[k])}
+/* espacio usado del almacenamiento del navegador (límite típico ~5 millones de caracteres) */
+function lsUse(force){const c=window._lsC;if(!force&&c&&Date.now()-c.t<60000)return c.v;let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length}}catch(e){}window._lsC={t:Date.now(),v:n};return n}
+function lsPct(force){return Math.min(100,Math.round(lsUse(force)/5e6*100))}
+/* pedir al navegador que NO borre los datos si se queda sin espacio */
+try{if(navigator.storage&&navigator.storage.persist){(navigator.storage.persisted?navigator.storage.persisted():Promise.resolve(false)).then(p=>p?true:navigator.storage.persist()).then(r=>{window._persist=!!r}).catch(()=>{})}}catch(e){}
 
 function bkPick(){pickFile('.json,application/json,.txt',bkFile)}
 async function bkFile(f){let o;
     try{o=JSON.parse(await f.text())}catch(e){return toast('Ese archivo no se puede leer. ¿Es un respaldo de STAR POS?',1)}
     if(!o||typeof o!=='object'||!Array.isArray(o.products)||!o.cfg||typeof o.cfg!=='object')return toast('El archivo no es un respaldo válido (faltan productos o configuración).',1);
-    const k=bkStats(o),when=o._ts?fmtDT(o._ts):(o.cfg.lastBackup?fmtDT(o.cfg.lastBackup):'fecha desconocida');window._bk=o;
-    confirmBox(`<b>Este respaldo contiene:</b><br>• ${k.prod} producto(s)<br>• ${k.cli} cliente(s)<br>• ${k.cred} crédito(s) pendiente(s)${k.cred?' por '+money(k.deuda):''}<br>• ${k.ven} venta(s) en el historial<br>• ${k.usr} usuario(s)<br><span class="muted small">Guardado: ${when}</span><br><br>Se reemplazarán los datos de este equipo. ${bkHasData()?'Antes se descargará una copia de lo que hay ahora.':''}`,bkApply,'Restaurar',1)}
+    const k=bkStats(o),c=bkCnt(o),sumOk=!o._sum||o._sum===bkSum(o),when=o._ts?fmtDT(o._ts):(o.cfg.lastBackup?fmtDT(o.cfg.lastBackup):'fecha desconocida');window._bk=o;
+    confirmBox(`<b>Este respaldo contiene:</b><br>• ${k.prod} producto(s)<br>• ${k.cli} cliente(s)<br>• ${k.cred} crédito(s) pendiente(s)${k.cred?' por '+money(k.deuda):''}<br>• ${k.ven} venta(s) en el historial<br>• ${k.usr} usuario(s)<br>• ${c.mov} movimiento(s) de stock · ${c.gas} gasto(s) · ${c.cie} cierre(s) de caja<br>${sumOk?'':'<b style="color:var(--bad)">⚠️ Este archivo no coincide con su firma: puede estar incompleto o haberse editado.</b><br>'}<span class="muted small">Guardado: ${when}</span><br><br>Se reemplazarán los datos de este equipo. ${bkHasData()?'Antes se descargará una copia de lo que hay ahora.':''}`,bkApply,'Restaurar',1)}
 function bkApply(){const o=window._bk;window._bk=null;if(!o)return;
   try{if(bkHasData())bkDownload('antes-de-restaurar-'+bkStamp()+'.json',true);
-    const k0=bkStats(o);delete o._app;delete o._ts;delete o.sync;
+    const k0=bkStats(o),c0=bkCnt(o),ls=(o._ls&&typeof o._ls==='object')?o._ls:{};delete o._app;delete o._ts;delete o.sync;delete o._ls;delete o._sum;delete o._n;
     S=normalize(o);lgMigrate();lgTag();cajaWire();S.sync=null;S.cfg.cur='';save(true);
+    ['star_pos_proformas','star_pos_nt_dis'].forEach(k=>{if(typeof ls[k]==='string')try{localStorage.setItem(k,ls[k])}catch(e){}});
     const chk=JSON.parse(localStorage.getItem(KEY)||'null'),k1=chk?bkStats(chk):null;
-    if(!storageOK||!k1||k1.prod!==k0.prod||k1.cli!==k0.cli||k1.cred!==k0.cred||k1.ven!==k0.ven)throw new Error('verificacion');
+    if(!storageOK||!k1||!bkSame(c0,bkCnt(chk)))throw new Error('verificacion');
     setBizLogo();applyTheme();loginShow(false);render();
-    toast('Restaurado: '+k1.prod+' productos, '+k1.cli+' clientes, '+k1.cred+' créditos.')}
+    toast('Restaurado y verificado: '+k1.prod+' productos, '+k1.cli+' clientes, '+k1.ven+' ventas, '+k1.cred+' créditos.')}
   catch(e){toast('No se pudo verificar la restauración. No cierre esta ventana y descargue un respaldo.',1)}}
 A.bkPick=bkPick;
 /* el render también refresca el logo del negocio */
@@ -4423,7 +4435,7 @@ async function saveFile(filename,data,textFallback,quiet){
   else toast('La descarga no está disponible en este navegador.',1)}
 const okIcon=()=>'<svg class="okm" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" stroke-width="3"/><path fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M15 27l8 8 14-16"/></svg>';
 /* ---- copia de seguridad ---- */
-async function bkDownload(name,quiet){S.cfg.lastBackup=Date.now();save(true);const d=Object.assign({_app:'STAR POS',_ts:Date.now()},S);delete d.sync;const txt=JSON.stringify(d);
+async function bkDownload(name,quiet){S.cfg.lastBackup=Date.now();save(true);const d=Object.assign({_app:'STAR POS',_ts:Date.now()},S);delete d.sync;d._ls=bkExtra();d._n=bkCnt(d);d._sum=bkSum(d);const txt=JSON.stringify(d);
   if(quiet){saveFile(name,txt,0,true);return true}
   const r=await saveFile(name,txt,0,true);if(r===false)return false;
   headState();const e=$('#bkLast');if(e)e.textContent=fmtDT(S.cfg.lastBackup);bkDone(name);return true}
@@ -4505,9 +4517,10 @@ A.impTemplate=async()=>{const rows=[IMPHEAD,['','7861234567890','COLA 600ML','BE
   return saveFile('plantilla-productos.csv',toCSV(rows))};
 /* ---- restaurar ---- */
 /* ---- panel Ajustes > Datos ---- */
-function datosPanels(){if(!isOwner())return '';const lb=S.cfg.lastBackup,old=!lb||Date.now()-lb>7*864e5;
+function datosPanels(){if(!isOwner())return '';const lb=S.cfg.lastBackup,old=!lb||Date.now()-lb>3*864e5,pc=lsPct(true);
   return `<div class="panel dat" data-sec="dat" style="margin-bottom:16px"><div class="dathd"><div class="dic">💾</div><div><h3>Copia de seguridad</h3><p class="muted small" style="margin:2px 0 0">Todo su negocio en un solo archivo: productos, clientes, créditos, ventas, caja y ajustes.</p></div></div>
   <div class="bkstat ${old?'warn':'ok'}"><span>${old?'⚠️':'✅'}</span><span>Última copia: <b id="bkLast">${lb?fmtDT(lb):'nunca'}</b>${old?' · le recomendamos descargar una ahora':''}</span></div>
+  <div class="bkstat ${pc>=80?'warn':'ok'}"><span>${pc>=80?'⚠️':'✅'}</span><span>Espacio usado en este equipo: <b>${pc}%</b>${pc>=80?' · se está llenando: descargue una copia ahora':''}${window._persist===true?' · 🔒 protegido contra borrado automático':''}</span></div>
   <div class="ft" style="justify-content:flex-start"><button class="btn pri big" data-act="backup">⬇ Descargar copia de seguridad</button><button class="btn big" data-act="restore">⬆ Restaurar copia</button></div>
   <div class="dz" data-kind="bk" data-act="restore">…o arrastre aquí su archivo de copia (.json)</div>
   <details class="ptools"><summary>☁ Copias de seguridad en la nube</summary><div class="ft" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-act="snapNow">☁ Respaldar en la nube ahora</button><button class="btn" data-act="snapList">☁ Restaurar desde la nube</button></div></details></div>
