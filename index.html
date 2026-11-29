@@ -1668,13 +1668,23 @@ function defaults(){
   return {v:1,
     cfg:{name:'Mi negocio',ruc:'',addr:'',tel:'',regimen:'RIMPE Negocio Popular',docType:'Nota de venta',ivaRate:15,incIva:true,
       estab:'001',pto:'001',seq:1,requireCaja:true,allowNeg:true,cfLimit:50,footer:'¡Gracias por su compra!',zoom:80,feed:2,
-      listNames:['Unidad','Por mayor','Docena','Bulto','Aliado','Caja'],t2:3,t3:12,lastBackup:0,offline:false,city:''},
+      listNames:['Unidad','Por mayor','Docena','Bulto','Aliado','Caja'],t2:3,t3:12,lastBackup:0,offline:false,city:'',schema:2},
     products:SEED.map((s,i)=>({id:'p'+(i+1),code:s.c,name:s.d,line:s.l,cost:s.k,p:[...s.p,0],iva:s.iva,track:s.st,stock:0,min:0,active:s.a,bulto:0,supplier:''})),
     customers:[{id:'cf',tipo:'cf',ident:'9999999999999',name:'CONSUMIDOR FINAL',email:'',tel:'',addr:''}],
     sales:[],moves:[],ledger:[],caja:null,cajaHist:[],held:[],suppliers:[],sellers:[],expenses:[],promos:[],requests:[],
     cart:newCart()};
 }
-function normalize(o){const d=defaults(),old=o.cfg||{};o.cfg=Object.assign(d.cfg,old);if(old.city===undefined&&((o.sales&&o.sales.length)||(o.ledger&&o.ledger.length)||(old.name&&old.name!=='STAR'&&old.name!=='Mi negocio')))o.cfg.city='Jipijapa';if(!o.cfg.name||o.cfg.name==='STAR')o.cfg.name='Mi negocio';if(old.t2===undefined)o.cfg.listNames=defaults().cfg.listNames;
+/* ===== Compatibilidad con copias de versiones anteriores =====
+   Se aplica UNA sola vez a datos que no traen cfg.schema (copias/respaldos viejos). Los negocios nuevos nacen con schema:2 y nunca pasan por aquí.
+   Conserva lo que esos negocios ya tenían: la ciudad y la lista de cooperativas que antes venían "de fábrica".
+   Cuando ya no queden copias antiguas por restaurar, este bloque se puede borrar completo. */
+function legacyUp(o,old){if(old.schema>=2)return;const c=o.cfg,has=(o.sales&&o.sales.length)||(o.ledger&&o.ledger.length)||(old.name&&old.name!=='STAR'&&old.name!=='Mi negocio');
+  if(old.city===undefined&&has)c.city='Jipijapa';
+  if(!Array.isArray(old.coops)&&String(c.city||'').trim().toLowerCase()==='jipijapa')c.coops=[
+    {id:'reina',n:'Reina del Camino',d:['Guayaquil','Quito','Manta','Portoviejo','Chone','Bahía de Caráquez','Esmeraldas','Huaquillas']},
+    {id:'cjipi',n:'Cooperativa Jipijapa',d:['Guayaquil']},{id:'turman',n:'Turismo Manta',d:['Manta']},{id:'7nov',n:'7 de Noviembre',d:[]}];
+  c.schema=2}
+function normalize(o){const d=defaults(),old=o.cfg||{};o.cfg=Object.assign(d.cfg,old);legacyUp(o,old);if(!o.cfg.name||o.cfg.name==='STAR')o.cfg.name='Mi negocio';if(old.t2===undefined)o.cfg.listNames=defaults().cfg.listNames;
   o.cart=Object.assign(newCart(),o.cart||{});if(old.t2===undefined)o.cart.list=-1;o.cart.cust=Object.assign(emptyCust(),o.cart.cust||{});
   if(o.cart.customerId==='new'&&!o.cart.cust.ident)o.cart.customerId='cf';
   if(!o.products)o.products=d.products;o.cfg.listNames=(o.cfg.listNames||[]).slice();while(o.cfg.listNames.length<6)o.cfg.listNames.push(defaults().cfg.listNames[o.cfg.listNames.length]||'Caja');o.products.forEach(p=>{if(!p.p)p.p=[0,0,0,0];while(p.p.length<6)p.p.push(0);if(p.dn==null)p.dn=0;if(p.cn==null)p.cn=0;if(p.bulto==null)p.bulto=0;if(p.boxCode==null)p.boxCode='';if(p.supplier==null)p.supplier=''});return Object.assign(d,o)}
@@ -1844,7 +1854,7 @@ function headState(){
   $('#uiSeg').innerHTML=[['pc','PC horizontal'],['movil','Móvil vertical']].map(([k,n])=>`<button data-act="ui" data-v="${k}" class="${curMode()===k?'on':''}">${n}</button>`).join('');
   try{const ic=$('#syncIc');ic&&ic.classList.toggle('spin',!!SY.busy)}catch(e){}
   try{const q=$('#cloudChip'),m=SY.msg||'',on=!!S.cfg.syncUrl;q.className='chip '+(!on?'warn':m[0]==='✓'?'ok':m.startsWith('Error')?'bad':'');q.textContent=!on?'☁ Sin nube':m[0]==='✓'?'☁ '+m.slice(2):m.startsWith('Error')?'☁ Error':'☁ Nube'}catch(e){}
-  {const ns=netState();$('#notice').innerHTML=netBar()+(ns==='on'?'':`<div class="offbar" role="status"><b>⚠ VERSIÓN OFFLINE</b><span>${ns==='off'?'Modo sin internet activado: no se sincroniza.':'Sin conexión a internet: se sincroniza al volver.'}</span><button class="btn" type="button" data-act="offInfo">Ver limitaciones</button></div>`);
+  {const ns=netState();$('#notice').innerHTML=(S.cfg.trial?'<div class="offbar" role="status"><b>🧪 MODO PRUEBA</b><span>Sin nube. Cuando quiera, borre los datos de prueba y empiece su negocio real.</span><button class="btn" type="button" data-act="trialEnd">Empezar mi negocio real</button></div>':'')+netBar()+(ns==='on'?'':`<div class="offbar" role="status"><b>⚠ VERSIÓN OFFLINE</b><span>${ns==='off'?'Modo sin internet activado: no se sincroniza.':'Sin conexión a internet: se sincroniza al volver.'}</span><button class="btn" type="button" data-act="offInfo">Ver limitaciones</button></div>`);
   if(ns!=='on'&&!SY.offShown&&$('#modal')&&$('#modal').hidden){SY.offShown=1;setTimeout(()=>{if($('#modal').hidden)A.offInfo()},300)}if(ns==='on')SY.offShown=0}
   bellUpdate();
 
@@ -3164,7 +3174,7 @@ const SHIP_CO={coop:'Cooperativa',serv:'Servientrega'};
 const SHIP_DEF0={coop:[2,5,10],serv:7,jipi:1};
 function shipDef(){const d=S.cfg.shipDef||{};let c=Array.isArray(d.coop)?d.coop.map(num).filter(x=>x>0):[];if(!c.length)c=SHIP_DEF0.coop;
   return {coop:c.slice(0,4),serv:num(d.serv)>0?num(d.serv):SHIP_DEF0.serv,jipi:num(d.jipi)>0?num(d.jipi):SHIP_DEF0.jipi}}
-/* Ciudad del negocio (Ajustes → Datos del negocio). Es el destino de «entrega local». Los negocios que ya venían usando el programa quedan en Jipijapa; los nuevos empiezan sin ciudad y no ven cooperativas de otra ciudad. */
+/* Ciudad del negocio (Ajustes → Datos del negocio). Es el destino de «entrega local». Los negocios nuevos empiezan sin ciudad y sin cooperativas: cada uno configura las suyas. */
 const bizCity=()=>String(S.cfg.city||'').trim();
 const isJipi=c=>{const b=norm(bizCity()).trim();return !!b&&norm(c||'').trim()===b};
 function shipProv(c){const k=norm(c||'').trim();for(const p in SHIP_CITIES)if(SHIP_CITIES[p].some(x=>norm(x).trim()===k))return p;return ''}
@@ -3235,13 +3245,8 @@ const shipRates=()=>S.cfg.shipRates=S.cfg.shipRates||{};
 function shipRate(city,co){const r=(S.cfg.shipRates||{})[norm(city||'').trim()],x=r&&r[co];return x&&x.v>0?x:null}
 function shipRateSet(city,co,v,name,cn){const k=norm(city||'').trim();if(!k)return;const R=shipRates(),r=R[k]=R[k]||{n:name||city};if(!r.n)r.n=name||city;const o={v:v>0?r2(v):null,t:Date.now()};
   const keep=cn!==undefined?cn:(r[co]&&r[co].cn);if(co==='coop'&&keep)o.cn=keep;r[co]=o;save(true)}
-/* Cooperativas de transporte de la ciudad del negocio y hasta dónde llegan (editable). Datos de la terminal de Jipijapa; confirme con cada cooperativa. */
-const COOP_DEF0=[
- {id:'reina',n:'Reina del Camino',d:['Guayaquil','Quito','Manta','Portoviejo','Chone','Bahía de Caráquez','Esmeraldas','Huaquillas']},
- {id:'cjipi',n:'Cooperativa Jipijapa',d:['Guayaquil']},
- {id:'turman',n:'Turismo Manta',d:['Manta']},
- {id:'7nov',n:'7 de Noviembre',d:[]}];
-function coopList(){const c=S.cfg.coops;if(Array.isArray(c))return c;return norm(bizCity()).trim()==='jipijapa'?COOP_DEF0:[]}
+/* Cooperativas de transporte de la ciudad del negocio y hasta dónde llegan (editable). Cada negocio registra las suyas en Ajustes. */
+function coopList(){const c=S.cfg.coops;return Array.isArray(c)?c:[]}
 const coopsFor=city=>{const k=norm(city||'').trim();return coopList().filter(x=>(x.d||[]).some(y=>norm(y).trim()===k))};
 /* Directorio de terminales incluido en el programa. Por ahora está vacío a propósito.
    Para agregar una ciudad: clave = nombre de la ciudad en minúsculas y sin tildes, p. ej.
@@ -3252,7 +3257,7 @@ let COOP_W=[];
 function coopMgrModal(){
   modal(`${dlgHead('Cooperativas de '+esc(bizCity()||'su ciudad'))}<p class="muted small" style="margin:0">Las cooperativas de transporte que usa para enviar y las ciudades a las que llegan. En Venta, al elegir una ciudad, saldrán las que llegan ahí. Los destinos vienen de fuentes públicas: confírmelos con cada cooperativa y corríjalos aquí. Si quita una con ✕, toque «Guardar» para que se aplique.</p>
   <div class="cplist">${COOP_W.map((k,i)=>`<div class="cprow"><div class="cphd"><input id="cp_n${i}" value="${esc(k.n)}" placeholder="Nombre de la cooperativa" data-nocaps><button type="button" class="btn sm bad" data-act="coopDel" data-i="${i}" aria-label="Quitar cooperativa">✕</button></div><textarea id="cp_d${i}" rows="2" data-nocaps placeholder="Ciudades a las que llega, separadas por coma (Ej.: Guayaquil, Manta, Quito)">${esc((k.d||[]).join(', '))}</textarea></div>`).join('')||'<div class="muted small">Aún no hay cooperativas.</div>'}</div>
-  <div class="ft"><button class="btn" data-act="coopAdd">＋ Cooperativa</button><button class="btn" data-act="coopReset">Restaurar lista</button><button class="btn" data-act="closeModal">Cancelar</button><button class="btn pri" data-act="coopSave">Guardar</button></div>`,true)}
+  <div class="ft"><button class="btn" data-act="coopAdd">＋ Cooperativa</button><button class="btn" data-act="closeModal">Cancelar</button><button class="btn pri" data-act="coopSave">Guardar</button></div>`,true)}
 function coopCollect(){COOP_W=COOP_W.map((k,i)=>{const n=$('#cp_n'+i),d=$('#cp_d'+i);return n?{id:k.id,n:n.value.trim(),d:(d?d.value:'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean)}:k})}
 let COOP_NEW_C='';
 function coopRemove(n){const k=norm(n).trim(),L=JSON.parse(JSON.stringify(coopList())).filter(x=>norm(x.n).trim()!==k);S.cfg.coops=L;S.cfg.bizT=Date.now();
@@ -3261,7 +3266,7 @@ function coopRemove(n){const k=norm(n).trim(),L=JSON.parse(JSON.stringify(coopLi
 function coopRmModal(){if(!isOwner())return toast('Solo el administrador puede borrar cooperativas.',1);const L=coopList();
   modal(`${dlgHead('Borrar cooperativa')}<p class="muted small" style="margin:0">Toque «Borrar» en la que no use. Las ciudades que la tenían elegida quedan sin cooperativa.</p><div class="cplist">${L.map(k=>`<div class="cprow"><div class="cphd"><b style="flex:1;min-width:0">${esc(k.n)}</b><button type="button" class="btn sm bad" data-act="coopRm" data-n="${esc(k.n)}" data-m="1">🗑 Borrar</button></div><div class="muted small">${(k.d||[]).length?esc(k.d.join(' · ')):'sin destinos'}</div></div>`).join('')||'<div class="muted small">No hay cooperativas.</div>'}</div><div class="ft"><button class="btn" data-act="closeModal">Cerrar</button></div>`)}
 function coopNewModal(c){if(!isOwner())return toast('Solo el administrador puede registrar cooperativas.',1);COOP_NEW_C=c||'';
-  modal(`${dlgHead('Registrar cooperativa')}<p class="muted small" style="margin:0">Anote el nombre y las ciudades a las que llega.${c?' Quedará elegida para <b>'+esc(c)+'</b>.':''}</p><div class="fgrid"><label class="f">Nombre de la cooperativa<input id="cn_n" data-nocaps placeholder="Ej.: Reina del Camino" autocomplete="off" autofocus></label></div><label class="f">Ciudades a las que llega<textarea id="cn_d" rows="3" data-nocaps placeholder="Separadas por coma (Ej.: Guayaquil, Manta, Quito)">${esc(c||'')}</textarea></label><div class="ft"><button class="btn" data-act="closeModal">Cancelar</button><button class="btn pri" data-act="coopNewSave">Guardar</button></div>`)}
+  modal(`${dlgHead('Registrar cooperativa')}<p class="muted small" style="margin:0">Anote el nombre y las ciudades a las que llega.${c?' Quedará elegida para <b>'+esc(c)+'</b>.':''}</p><div class="fgrid"><label class="f">Nombre de la cooperativa<input id="cn_n" data-nocaps placeholder="Ej.: Cooperativa Centro" autocomplete="off" autofocus></label></div><label class="f">Ciudades a las que llega<textarea id="cn_d" rows="3" data-nocaps placeholder="Separadas por coma (Ej.: Guayaquil, Manta, Quito)">${esc(c||'')}</textarea></label><div class="ft"><button class="btn" data-act="closeModal">Cancelar</button><button class="btn pri" data-act="coopNewSave">Guardar</button></div>`)}
 function coopAfter(){if(view==='envios')vEnvios();else if(view==='venta')renderShip()}
 function shipRatesMerge(rem){let ch=0;if(!rem||typeof rem!=='object')return 0;const R=shipRates();
   for(const k in rem){const a=rem[k];if(!a||typeof a!=='object')continue;const l=R[k];if(!l){R[k]=a;ch++;continue}
@@ -4305,7 +4310,7 @@ function loginDraw(){const e=lgEl(),U=S.sellers.slice(),P=S.cfg.pins||{};
   const fld=(id,l,ph)=>`<label class="f">${l}<input id="${id}" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="${ph||''}"></label>`;
   if(LGN.other&&JSON.stringify(U)!==LGN.otherU){LGN.other=false;LGN.mode=''}
   let b='',t='Iniciar sesión';
-  if((!U.length||LGN.other)&&!LGN.mode){t='Bienvenido';b=`<p class="muted small lgq">Elija cómo va a usar este equipo.</p><button class="rcard own" data-act="lgMode" data-m="dueno"><span class="ri">🏪</span><span class="rt"><b>Crear mi negocio</b><small>Primera vez · soy el dueño</small></span><span class="ra">→</span></button><button class="rcard c2" data-act="lgMode" data-m="conn"><span class="ri">🔑</span><span class="rt"><b>Ya tengo mi cuenta</b><small>Soy el dueño y uso otro equipo</small></span><span class="ra">→</span></button><button class="rcard c3" data-act="lgMode" data-m="emp"><span class="ri">🧑‍💼</span><span class="rt"><b>Soy empleado</b><small>Entrar a un negocio que ya existe</small></span><span class="ra">→</span></button>`}
+  if((!U.length||LGN.other)&&!LGN.mode){t='Bienvenido';b=`<p class="muted small lgq">Elija cómo va a usar este equipo.</p><button class="rcard own" data-act="lgMode" data-m="dueno"><span class="ri">🏪</span><span class="rt"><b>Crear mi negocio</b><small>Primera vez · soy el dueño</small></span><span class="ra">→</span></button><button class="rcard c2" data-act="lgMode" data-m="conn"><span class="ri">🔑</span><span class="rt"><b>Ya tengo mi cuenta</b><small>Soy el dueño y uso otro equipo</small></span><span class="ra">→</span></button><button class="rcard c3" data-act="lgMode" data-m="emp"><span class="ri">🧑‍💼</span><span class="rt"><b>Soy empleado</b><small>Entrar a un negocio que ya existe</small></span><span class="ra">→</span></button>${U.length?'':'<button class="rcard" data-act="lgTrial"><span class="ri">🧪</span><span class="rt"><b>Probar sin nube</b><small>Ver el programa vacío, sin crear cuenta</small></span><span class="ra">→</span></button>'}`}
   else if((!U.length||LGN.other)&&LGN.mode==='conn'){t='Entrar a mi negocio';b=`<p class="muted small" style="margin:0">Conecte este equipo a su negocio para traer sus usuarios y datos:</p><ol class="small" style="margin:0;padding-left:20px;display:grid;gap:6px"><li>En el equipo donde ya usa STAR POS vaya a <b>Ajustes → Equipos y nube</b>, toque <b>«Copiar mi código»</b> y envíeselo (WhatsApp o correo).</li><li>Aquí toque <b>Conectar a la nube</b>, pegue el código y toque «Guardar y sincronizar».</li><li>Al terminar, elija su nombre e ingrese su PIN de siempre.</li></ol><button class="btn pri" data-act="cloudOpen">☁ Conectar a la nube</button><div style="border-top:1px solid var(--line);padding-top:10px;text-align:center"><div class="muted small" style="margin-bottom:6px">¿Prefiere usar un archivo de respaldo?</div><button class="btn" data-act="bkPick">Restaurar respaldo</button></div><button class="btn" data-act="lgMode" data-m="">Atrás</button>`}
   else if(LGN.other&&LGN.mode==='dueno'){t='Crear otro negocio';b=`<p class="muted small" style="margin:0">Este equipo ya tiene el negocio <b>${esc(S.cfg.name||'actual')}</b>. Para crear un negocio nuevo use otro equipo (o un navegador distinto), así no se mezclan los datos.</p><button class="btn" data-act="lgMode" data-m="">Atrás</button>`}
   else if((!U.length||LGN.other)&&LGN.mode==='emp'){t='Entrar como empleado';b=`<p class="muted small" style="margin:0">Para entrar necesita conectar este equipo al negocio:</p><ol class="small" style="margin:0;padding-left:20px;display:grid;gap:6px"><li>Pida al dueño su <b>código de conexión</b> (en su equipo: Ajustes → Equipos y nube → «Copiar mi código»).</li><li>Toque el botón de abajo y pegue el código en «Código de conexión».</li><li>Cuando termine de sincronizar, elija su nombre e ingrese su PIN.</li></ol><button class="btn pri" data-act="cloudOpen">☁ Conectar a la nube</button><button class="btn" data-act="lgMode" data-m="">Atrás</button>`}
@@ -4313,7 +4318,7 @@ function loginDraw(){const e=lgEl(),U=S.sellers.slice(),P=S.cfg.pins||{};
   else if(!LGN.sel){b=`<p class="muted small" style="margin:0">¿Quién va a usar el programa?</p><div style="display:grid;gap:8px">${U.map(n=>`<button class="ucard" data-act="lgPick" data-n="${esc(n)}"><span class="av">${esc((n||'?').trim().charAt(0).toUpperCase())}</span><span class="un">${esc(n)}</span><span class="pill ${roleOf(n)==='dueno'?'ok':''}">${roleOf(n)==='dueno'?'Administrador':'Empleado'}</span></button>`).join('')}</div><button class="btn" data-act="lgOther">🏪 Entrar a otro negocio</button>${LGN.cancel?'<button class="btn" data-act="lgCancel">Volver sin cambiar</button>':''}`}
   else if(!P[LGN.sel]){const adm=roleOf(LGN.sel)==='dueno'&&anyAdminPin();t='Crear su PIN';
     b=`<p class="muted small" style="margin:0">Hola <b>${esc(LGN.sel)}</b>. Este usuario aún no tiene PIN y ahora es obligatorio.</p>${adm?fld('lg_a','PIN de un administrador (para autorizar)'):''}${fld('lg_p','Nuevo PIN (4 a 6 números)')}${fld('lg_p2','Repita el PIN')}<button class="btn pri" data-act="lgSetup" data-enter>Guardar y entrar</button><button class="btn" data-act="lgBack">Atrás</button>`}
-  else{b=`<p class="muted small" style="margin:0">Usuario: <b>${esc(LGN.sel)}</b></p>${fld('lg_p','PIN')}<button class="btn pri" data-act="lgEnter" data-enter>Entrar</button><button class="btn" data-act="lgBack">Atrás</button>`}
+  else{b=`<p class="muted small" style="margin:0">Usuario: <b>${esc(LGN.sel)}</b></p>${S.cfg.trial?'<p class="small" style="margin:0">🧪 Modo prueba · PIN: <b>1234</b></p>':''}${fld('lg_p','PIN')}<button class="btn pri" data-act="lgEnter" data-enter>Entrar</button><button class="btn" data-act="lgBack">Atrás</button>`}
   if(LGN.other&&U.length&&!LGN.sel)b+='<button class="btn" data-act="lgOtherOff">← Volver a '+esc(S.cfg.name||'mi negocio')+'</button>';
   e.innerHTML=`<div class="panel lgp"><div class="lgh"><div class="lglogo"><img src="${APP_LOGO}" alt="STAR POS" width="84" height="84"></div><h2>STAR POS</h2><div class="sub">Punto de Venta · ${t}</div></div>${b}</div>`;
   setTimeout(()=>{const f=e.querySelector('#lg_n,#lg_a,#lg_p');f&&f.focus()},30)}
@@ -4336,6 +4341,8 @@ A.lgSetup=()=>{const n=LGN.sel,v=($('#lg_p').value||'').trim(),v2=($('#lg_p2').v
   if(roleOf(n)==='dueno'&&anyAdminPin()&&!adminAuth((a&&a.value||'').trim()))return toast('Falta el PIN de un administrador.',1);
   if(!pinOk4(v))return toast('Use de 4 a 6 números.',1);if(v!==v2)return toast('Los PIN no coinciden.',1);
   (S.cfg.pins=S.cfg.pins||{})[n]=phash(v);(S.cfg.pinT=S.cfg.pinT||{})[n]=Date.now();lgOk(n)};
+A.lgTrial=()=>{if(S.sellers.length)return;S.cfg.name='Negocio de prueba';S.cfg.trial=1;createUser('Prueba','1234','dueno');lgOk('Prueba');toast('Modo prueba · usuario «Prueba» · PIN 1234')};
+A.trialEnd=()=>{if(!isOwner())return;confirmBox('Se borrarán <b>todos los datos de prueba</b> de este equipo y el programa quedará vacío para empezar su negocio real. No se puede deshacer.',()=>{try{clearTimeout(saveT);save=function(){};schedSync=function(){};Object.keys(localStorage).filter(k=>k.indexOf('star_pos')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()},'Borrar y empezar',1)};
 A.lgFirst=()=>{const n=($('#lg_n').value||'').trim(),v=($('#lg_p').value||'').trim(),v2=($('#lg_p2').value||'').trim();
   if(!n)return toast('Escriba su nombre.',1);if(!pinOk4(v))return toast('Use de 4 a 6 números.',1);if(v!==v2)return toast('Los PIN no coinciden.',1);
   if(S.sellers.length)return;const nb=($('#lg_b').value||'').trim();if(nb)S.cfg.name=nb;createUser(n,v,'dueno');lgOk(n)};
